@@ -279,6 +279,42 @@ namespace DCSBackend.Controllers
         }
 
 
+        private void UpdateApplicationStatus(int applicationId)
+        {
+            var approvals = db.Clearance_Approvals
+                .Where(p => p.application_id == applicationId)
+                .ToList();
+
+            // All six departments must have a record.
+            if (approvals.Count != DepartmentRoles.Length)
+            {
+                db.Clearance_Application
+                    .First(a => a.application_id == applicationId)
+                    .application_status = "Pending";
+
+                return;
+            }
+
+            bool allApproved = approvals.All(
+                p => p.approval_status == "Approved");
+
+            bool allDecided = approvals.All(
+                p => p.approval_status == "Approved" ||
+                     p.approval_status == "Rejected");
+
+            var app = db.Clearance_Application
+                .First(a => a.application_id == applicationId);
+
+            if (allApproved)
+                app.application_status = "Completed";
+            else if (allDecided &&
+                     approvals.Any(p => p.approval_status == "Rejected"))
+                app.application_status = "Rejected";
+            else
+                app.application_status = "Pending";
+        }
+
+
         // -----------------------------------------
         // GET api/student/eligibility/{userId}
         // Dashboard eligibility check
@@ -310,12 +346,30 @@ namespace DCSBackend.Controllers
             }
         }
 
-        // -----------------------------------------
-        // POST api/student/apply/{userId}
-        // -----------------------------------------
+        // POST api/student/apply/{userId}/{department}
+        // Example: api/student/apply/12/Cafeteria
 
-        [HttpPost, Route("apply/{userId:int}")]
-        public HttpResponseMessage Apply(int userId)
+        [HttpPost, Route("apply/{userId:int}/{department}")]
+        public HttpResponseMessage Apply(int userId, string department)
+        {
+            return SubmitDepartments(userId, department);
+        }
+
+
+        // POST api/student/apply-all/{userId}
+
+        [HttpPost, Route("apply-all/{userId:int}")]
+        public HttpResponseMessage ApplyAll(int userId)
+        {
+            return SubmitDepartments(userId, null);
+        }
+
+
+        // Common submission method
+
+        private HttpResponseMessage SubmitDepartments(
+            int userId,
+            string department)
         {
             try
             {
@@ -330,7 +384,7 @@ namespace DCSBackend.Controllers
                     return NotFoundMessage(
                         "Student registration number not found.");
 
-                // Backend eligibility verification
+                // Backend eligibility check
                 var eligibility = GetEligibility(user.Reg_no);
 
                 if (!eligibility.IsEligible)
@@ -340,35 +394,75 @@ namespace DCSBackend.Controllers
                         string.Join(" ", eligibility.Problems));
                 }
 
-                if (db.Clearance_Application.Any(
-                    a => a.LoginId == userId))
+                var roles = db.tbl_User_Roles
+                    .Where(r => DepartmentRoles.Contains(r.role_name))
+                    .ToList();
+
+                if (roles.Count != DepartmentRoles.Length)
+                    return Fail(
+                        "All six department roles must exist in the database.");
+
+                // Select one department or all departments
+                List<tbl_User_Roles> selectedRoles;
+
+                if (!string.IsNullOrWhiteSpace(department))
                 {
-                    return Fail("You have already applied.");
+                    var selectedRole = roles.FirstOrDefault(r =>
+                        r.role_name.Equals(
+                            department,
+                            StringComparison.OrdinalIgnoreCase));
+
+                    if (selectedRole == null)
+                        return Fail("Invalid department name.");
+
+                    selectedRoles = new List<tbl_User_Roles>
+            {
+                selectedRole
+            };
+                }
+                else
+                {
+                    selectedRoles = roles;
                 }
 
                 using (var tx = db.Database.BeginTransaction())
                 {
-                    var roles = db.tbl_User_Roles
-                        .Where(r =>
-                            DepartmentRoles.Contains(r.role_name))
+                    var application = db.Clearance_Application
+                        .FirstOrDefault(a => a.LoginId == userId);
+
+                    // Create one application if it doesn't exist
+                    if (application == null)
+                    {
+                        application = new Clearance_Application
+                        {
+                            LoginId = userId,
+                            application_date = DateTime.Now,
+                            application_status = "Pending"
+                        };
+
+                        db.Clearance_Application.Add(application);
+                        db.SaveChanges();
+                    }
+
+                    var existingApprovals = db.Clearance_Approvals
+                        .Where(p =>
+                            p.application_id == application.application_id)
                         .ToList();
 
-                    if (roles.Count != 6)
-                        return Fail(
-                            "All six department roles must exist in the database.");
+                    var newRoles = selectedRoles
+                        .Where(role => !existingApprovals.Any(p =>
+                            p.role_id == role.role_id))
+                        .ToList();
 
-                    var application = new Clearance_Application
+                    if (newRoles.Count == 0)
                     {
-                        LoginId = userId,
-                        application_date = DateTime.Now,
-                        application_status = "Pending"
-                    };
+                        return Fail(
+                            string.IsNullOrWhiteSpace(department)
+                                ? "You have already applied to all departments."
+                                : "You have already applied to this department.");
+                    }
 
-                    db.Clearance_Application.Add(application);
-                    db.SaveChanges();
-
-                    // Create all six approvals simultaneously
-                    var approvals = roles.Select(role =>
+                    var newApprovals = newRoles.Select(role =>
                         new Clearance_Approvals
                         {
                             application_id = application.application_id,
@@ -376,11 +470,10 @@ namespace DCSBackend.Controllers
                             approval_status = "Pending"
                         }).ToList();
 
-                    db.Clearance_Approvals.AddRange(approvals);
+                    db.Clearance_Approvals.AddRange(newApprovals);
                     db.SaveChanges();
 
-                    // Keep submission history for each department.
-                    foreach (var approval in approvals)
+                    foreach (var approval in newApprovals)
                     {
                         db.Clearance_Approval_History.Add(
                             new Clearance_Approval_History
@@ -394,13 +487,17 @@ namespace DCSBackend.Controllers
                             });
                     }
 
+                    UpdateApplicationStatus(application.application_id);
+
                     db.SaveChanges();
                     tx.Commit();
 
                     return Success(new
                     {
                         applicationId = application.application_id,
-                        message = "Application submitted."
+                        message = string.IsNullOrWhiteSpace(department)
+                            ? "Application submitted to all remaining departments."
+                            : "Application submitted to " + department + "."
                     });
                 }
             }
@@ -410,9 +507,6 @@ namespace DCSBackend.Controllers
             }
         }
 
-        // -----------------------------------------
-        // GET api/student/application/{userId}
-        // -----------------------------------------
 
         [HttpGet, Route("application/{userId:int}")]
         public HttpResponseMessage MyApplication(int userId)
@@ -422,35 +516,63 @@ namespace DCSBackend.Controllers
                 if (!HasRole(userId, "Student"))
                     return NotAllowed();
 
+                string[] departments =
+                {
+            "Datacell",
+            "Cafeteria",
+            "Stationery",
+            "Accounts",
+            "Librarian",
+            "Supervisor"
+        };
+
+                var roles = db.tbl_User_Roles
+                    .Where(r => departments.Contains(r.role_name))
+                    .ToList();
+
+                if (roles.Count != departments.Length)
+                    return Fail("All six department roles must exist.");
+
                 var app = db.Clearance_Application
                     .FirstOrDefault(a => a.LoginId == userId);
 
-                if (app == null)
-                    return Success(new { applied = false });
+                // Get existing department approvals
+                var approvals = app == null
+                    ? new List<Clearance_Approvals>()
+                    : db.Clearance_Approvals
+                        .Where(p => p.application_id == app.application_id)
+                        .ToList();
 
-                var steps = db.Clearance_Approvals
-                    .Where(p => p.application_id == app.application_id)
-                    .Select(p => new StepStatusResponse
+                var steps = roles
+                    .OrderBy(r => Array.IndexOf(departments, r.role_name))
+                    .Select(role =>
                     {
-                        Department = p.tbl_User_Roles.role_name,
-                        Decision = p.approval_status,
-                        RejectionReason = p.rejection_reason,
-                        ActionAt = p.action_date
+                        var approval = approvals.FirstOrDefault(
+                            p => p.role_id == role.role_id
+                        );
+
+                        return new StepStatusResponse
+                        {
+                            Department = role.role_name,
+                            Decision = approval == null
+                                ? "Not Applied"
+                                : approval.approval_status,
+                            RejectionReason = approval?.rejection_reason,
+                            ActionAt = approval?.action_date
+                        };
                     })
                     .ToList();
 
                 var response = new MyApplicationResponse
                 {
-                    ApplicationId = app.application_id,
-                    Status = app.application_status,
-                    SubmittedAt = app.application_date,
-
-                    // Kept for existing Flutter response compatibility.
+                    Applied = app != null,
+                    ApplicationId = app?.application_id ?? 0,
+                    Status = app?.application_status ?? "Not Applied",
+                    SubmittedAt = app?.application_date,
                     CurrentStep = "Multiple Departments",
-
-                    CanResubmit = steps.Any(
-                        s => s.Decision == "Rejected"),
-
+                    CanResubmit = approvals.Any(
+                        p => p.approval_status == "Rejected"
+                    ),
                     Steps = steps
                 };
 
@@ -461,6 +583,7 @@ namespace DCSBackend.Controllers
                 return ServerError(ex);
             }
         }
+
 
         // -----------------------------------------
         // POST api/student/resubmit/{userId}

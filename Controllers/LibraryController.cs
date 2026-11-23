@@ -1,14 +1,11 @@
 ﻿using DCSBackend.Model;
-using DCSBackend.Models;   // change "DCSApi" to your project's name
+using DCSBackend.Models;   
 using System.Net.Http;
 using System.Web.Http;
 
 namespace DCSBackend.Controllers
 {
-    /// <summary>
-    /// Library: sees applications waiting for it, then approves or rejects (reason required).
-    /// The workflow code is in BaseController. To add a Library-only endpoint, add a method here.
-    /// </summary>
+    
     [RoutePrefix("api/library")]
     public class LibraryController : BaseController
     {
@@ -34,6 +31,13 @@ namespace DCSBackend.Controllers
         {
             return RejectStep(userId, applicationId, RoleName,
                 request == null ? null : request.Reason);
+        }
+
+        // GET api/{route}/applications/{userId}?status=all|pending|approved|rejected
+        [HttpGet, Route("applications/{userId:int}")]
+        public HttpResponseMessage Applications(int userId, string status = "all")
+        {
+            return DepartmentApplicationsList(userId, RoleName, status);
         }
     }
 }

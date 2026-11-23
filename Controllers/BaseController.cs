@@ -1,5 +1,4 @@
-﻿
-using DCSBackend.Model;
+﻿using DCSBackend.Model;
 using DCSBackend.Models;
 using System;
 using System.Linq;
@@ -11,10 +10,7 @@ namespace DCSBackend.Controllers
 {
     public abstract class BaseController : ApiController
     {
-       
         protected BIITDBNewEntities db = new BIITDBNewEntities();
-
-        
 
         protected HttpResponseMessage Success(object data)
         {
@@ -126,13 +122,15 @@ namespace DCSBackend.Controllers
         }
 
         // -----------------------------------------
-        // PENDING APPLICATIONS
+        // DEPARTMENT APPLICATIONS (ALL / PENDING / APPROVED / REJECTED)
         // -----------------------------------------
 
-        // GET pending applications for a department
-        protected HttpResponseMessage PendingList(
+        // GET applications for a department filtered by this department's approval_status:
+        // status = "all" | "pending" | "approved" | "rejected"
+        protected HttpResponseMessage DepartmentApplicationsList(
             int userId,
-            string roleName)
+            string roleName,
+            string status = "all")
         {
             try
             {
@@ -147,17 +145,31 @@ namespace DCSBackend.Controllers
                     return NotFoundMessage(
                         "Department role not found.");
 
-                // Get applications where this department
-                // has its own Pending approval.
-                //
-                // Other departments' Rejected decisions
-                // do not block this department.
+                string normalizedStatus = (status ?? "all")
+                    .Trim()
+                    .ToLower();
 
-                var apps = db.Clearance_Approvals
-                    .Where(p =>
-                        p.role_id == role.role_id &&
-                        p.approval_status == "Pending" &&
-                        p.Clearance_Application.application_status == "Pending")
+                if (normalizedStatus != "all" &&
+                    normalizedStatus != "pending" &&
+                    normalizedStatus != "approved" &&
+                    normalizedStatus != "rejected")
+                {
+                    return Fail(
+                        "Invalid status filter. Use all, pending, approved, or rejected.");
+                }
+
+                var deptApprovalsQuery = db.Clearance_Approvals
+                    .Where(p => p.role_id == role.role_id);
+
+                if (normalizedStatus != "all")
+                {
+                    deptApprovalsQuery = deptApprovalsQuery
+                        .Where(p =>
+                            p.approval_status != null &&
+                            p.approval_status.ToLower() == normalizedStatus);
+                }
+
+                var apps = deptApprovalsQuery
                     .Select(p => new
                     {
                         p.application_id,
@@ -166,7 +178,7 @@ namespace DCSBackend.Controllers
                         p.Clearance_Application.UserLogin.FirstName,
                         p.Clearance_Application.UserLogin.LastName
                     })
-                    .OrderBy(a => a.application_date)
+                    .OrderByDescending(a => a.application_date)
                     .ToList();
 
                 var applicationIds = apps
@@ -174,7 +186,7 @@ namespace DCSBackend.Controllers
                     .Distinct()
                     .ToList();
 
-                // Get all department decisions
+                // Get all department decisions for matching applications
                 var steps = db.Clearance_Approvals
                     .Where(p =>
                         applicationIds.Contains(p.application_id))
@@ -229,6 +241,18 @@ namespace DCSBackend.Controllers
             {
                 return ServerError(ex);
             }
+        }
+
+        // -----------------------------------------
+        // PENDING APPLICATIONS
+        // -----------------------------------------
+
+        // GET pending applications for a department
+        protected HttpResponseMessage PendingList(
+            int userId,
+            string roleName)
+        {
+            return DepartmentApplicationsList(userId, roleName, "pending");
         }
 
         // -----------------------------------------

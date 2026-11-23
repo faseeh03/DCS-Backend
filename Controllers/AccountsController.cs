@@ -31,5 +31,12 @@ namespace DCSBackend.Controllers
             return RejectStep(userId, applicationId, RoleName,
                 request == null ? null : request.Reason);
         }
+
+        // GET api/{route}/applications/{userId}?status=all|pending|approved|rejected
+        [HttpGet, Route("applications/{userId:int}")]
+        public HttpResponseMessage Applications(int userId, string status = "all")
+        {
+            return DepartmentApplicationsList(userId, RoleName, status);
+        }
     }
 }

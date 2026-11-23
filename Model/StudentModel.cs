@@ -25,9 +25,10 @@ namespace DCSBackend.Model
     // student's own application with all steps
     public class MyApplicationResponse
     {
+        public bool Applied { get; set; }
         public int ApplicationId { get; set; }
         public string Status { get; set; }
-        public DateTime SubmittedAt { get; set; }
+        public DateTime? SubmittedAt { get; set; }
         public string CurrentStep { get; set; }
         public bool CanResubmit { get; set; }
         public List<StepStatusResponse> Steps { get; set; }
