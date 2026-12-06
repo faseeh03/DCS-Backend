@@ -24,9 +24,8 @@ namespace DCSBackend.Controllers
             "Supervisor"
         };
 
-        // -----------------------------------------
+        
         // GET api/student/me/{userId}
-        // -----------------------------------------
 
         [HttpGet, Route("me/{userId:int}")]
         public HttpResponseMessage Me(int userId)
@@ -68,10 +67,7 @@ namespace DCSBackend.Controllers
             }
         }
 
-        // -----------------------------------------
         // Eligibility Helper
-        // -----------------------------------------
-
 
         private EligibilityResponse GetEligibility(string regNo)
         {
@@ -80,7 +76,7 @@ namespace DCSBackend.Controllers
                 MinCgpa = MinCgpa
             };
 
-            // 1. Check latest semester
+            //Check semester
             var semesterRows = db.Accgpas
                 .Where(a => a.REG_NO == regNo)
                 .Select(a => a.SemC)
@@ -105,11 +101,11 @@ namespace DCSBackend.Controllers
                 );
             }
 
-            // 2. Calculate OVERALL CGPA using all studied courses
+            //Overall CGPA uaing all courses studied
             decimal totalQualityPoints = 0;
             decimal totalCreditHours = 0;
 
-            // Get all courses studied by this student
+            // get all courses studied by this student
             var studentCourses = db.Crsdtls
                 .Where(c => c.REG_NO == regNo)
                 .ToList();
@@ -182,7 +178,7 @@ namespace DCSBackend.Controllers
                 );
             }
 
-            // 3. Get student degree and SOS from STMTR
+            // Get student degree and SOS from STMTR
             var student = db.STMTRs.FirstOrDefault(s =>
                 s.Reg_No == regNo
             );
@@ -196,7 +192,7 @@ namespace DCSBackend.Controllers
                 );
             }
 
-            // 4. Get required courses from CRSMTR
+            // Get required courses from CRSMTR
             var requiredCourses = new List<CRSMTR>();
 
             if (studentFound)
@@ -216,7 +212,7 @@ namespace DCSBackend.Controllers
 
             result.CourseCount = requiredCourses.Count;
 
-            // 5. Check student's course attempts
+            // Check student's course attempts
             var studentAttempts = db.Crsdtls
                 .Where(c => c.REG_NO == regNo)
                 .ToList();
@@ -231,8 +227,8 @@ namespace DCSBackend.Controllers
                     )
                     .ToList();
 
-                // A course is passed if at least one attempt
-                // has a passing grade.
+                // check passed courses
+                
                 bool isPassed = attempts.Any(a =>
                     !string.IsNullOrWhiteSpace(a.Grade) &&
                     !a.Grade.Trim().Equals(
@@ -257,7 +253,7 @@ namespace DCSBackend.Controllers
                 }
             }
 
-            // 6. Final course eligibility
+            // Final course eligibility
             result.CoursesOk = result.NotPassedCount == 0;
 
             if (!result.CoursesOk)
@@ -268,7 +264,7 @@ namespace DCSBackend.Controllers
                 );
             }
 
-            // 7. Overall eligibility
+            //  Overall eligibility
             result.IsEligible =
                 semesterOk &&
                 result.CgpaOk &&
@@ -285,7 +281,7 @@ namespace DCSBackend.Controllers
                 .Where(p => p.application_id == applicationId)
                 .ToList();
 
-            // All six departments must have a record.
+            // check all departments must have a record.
             if (approvals.Count != DepartmentRoles.Length)
             {
                 db.Clearance_Application
@@ -314,11 +310,9 @@ namespace DCSBackend.Controllers
                 app.application_status = "Pending";
         }
 
-
-        // -----------------------------------------
-        // GET api/student/eligibility/{userId}
         // Dashboard eligibility check
-        // -----------------------------------------
+
+        // GET api/student/eligibility/{userId}
 
         [HttpGet, Route("eligibility/{userId:int}")]
         public HttpResponseMessage Eligibility(int userId)
@@ -347,7 +341,6 @@ namespace DCSBackend.Controllers
         }
 
         // POST api/student/apply/{userId}/{department}
-        // Example: api/student/apply/12/Cafeteria
 
         [HttpPost, Route("apply/{userId:int}/{department}")]
         public HttpResponseMessage Apply(int userId, string department)
@@ -366,7 +359,6 @@ namespace DCSBackend.Controllers
 
 
         // Common submission method
-
         private HttpResponseMessage SubmitDepartments(
             int userId,
             string department)
@@ -585,10 +577,8 @@ namespace DCSBackend.Controllers
         }
 
 
-        // -----------------------------------------
         // POST api/student/resubmit/{userId}
-        // Resets rejected departments only
-        // -----------------------------------------
+
 
         [HttpPost, Route("resubmit/{userId:int}")]
         public HttpResponseMessage Resubmit(int userId)

@@ -41,8 +41,7 @@ namespace DCSBackend.Controllers
                     })
                     .FirstOrDefault();
 
-                // DEV: Passwords are currently stored as plain text.
-                // Replace this comparison when password hashing is implemented.
+                
 
                 if (user == null || user.PasswordHash != request.Password)
                 {

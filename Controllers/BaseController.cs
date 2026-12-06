@@ -49,11 +49,7 @@ namespace DCSBackend.Controllers
                 new { message = ex.Message });
         }
 
-        // -----------------------------------------
-        // COMMON HELPERS
-        // -----------------------------------------
-
-        // Check user role from database
+        
         protected bool HasRole(int userId, string roleName)
         {
             return db.UserLogins.Any(u =>
@@ -63,7 +59,7 @@ namespace DCSBackend.Controllers
             );
         }
 
-        // Join first, middle and last name
+        
         protected static string JoinName(
             string first,
             string middle,
@@ -76,9 +72,7 @@ namespace DCSBackend.Controllers
             return string.Join(" ", parts);
         }
 
-        // -----------------------------------------
-        // UPDATE OVERALL APPLICATION STATUS
-        // -----------------------------------------
+        
 
         protected void UpdateApplicationStatus(
             Clearance_Application application)
@@ -88,14 +82,14 @@ namespace DCSBackend.Controllers
                     p.application_id == application.application_id)
                 .ToList();
 
-            // All six departments must have approval records
+            
             if (approvals.Count != 6)
             {
                 application.application_status = "Pending";
                 return;
             }
 
-            // All six departments approved
+            
             if (approvals.All(p =>
                 p.approval_status == "Approved"))
             {
@@ -103,7 +97,7 @@ namespace DCSBackend.Controllers
                 return;
             }
 
-            // All departments have decided, but at least one rejected
+            
             bool allDecided = approvals.All(p =>
                 p.approval_status == "Approved" ||
                 p.approval_status == "Rejected");
@@ -117,16 +111,11 @@ namespace DCSBackend.Controllers
                 return;
             }
 
-            // Some departments are still pending
+            
             application.application_status = "Pending";
         }
 
-        // -----------------------------------------
-        // DEPARTMENT APPLICATIONS (ALL / PENDING / APPROVED / REJECTED)
-        // -----------------------------------------
-
-        // GET applications for a department filtered by this department's approval_status:
-        // status = "all" | "pending" | "approved" | "rejected"
+        // tabs filter list display
         protected HttpResponseMessage DepartmentApplicationsList(
             int userId,
             string roleName,
@@ -243,11 +232,10 @@ namespace DCSBackend.Controllers
             }
         }
 
-        // -----------------------------------------
-        // PENDING APPLICATIONS
-        // -----------------------------------------
 
-        // GET pending applications for a department
+        // PENDING APPLICATIONS
+
+
         protected HttpResponseMessage PendingList(
             int userId,
             string roleName)
@@ -255,11 +243,9 @@ namespace DCSBackend.Controllers
             return DepartmentApplicationsList(userId, roleName, "pending");
         }
 
-        // -----------------------------------------
-        // APPROVE APPLICATION
-        // -----------------------------------------
 
-        // Each department approves its own record independently
+        // APPROVE APPLICATION
+
         protected HttpResponseMessage ApproveStep(
             int userId,
             int applicationId,
@@ -289,15 +275,14 @@ namespace DCSBackend.Controllers
                         return NotFoundMessage(
                             "Application not found.");
 
-                    // Completed or fully rejected applications
-                    // cannot receive new department decisions.
+                    
                     if (application.application_status != "Pending")
                     {
                         return Fail(
                             "This application is not available for approval.");
                     }
 
-                    // Find only this department's pending approval
+                    
                     var approval = db.Clearance_Approvals
                         .FirstOrDefault(p =>
                             p.application_id == applicationId &&
@@ -333,7 +318,7 @@ namespace DCSBackend.Controllers
 
                     db.SaveChanges();
 
-                    // Recalculate overall application status
+                    
                     UpdateApplicationStatus(application);
 
                     db.SaveChanges();
@@ -353,11 +338,10 @@ namespace DCSBackend.Controllers
             }
         }
 
-        // -----------------------------------------
-        // REJECT APPLICATION
-        // -----------------------------------------
 
-        // Each department rejects its own record independently
+
+        // REJECT APPLICATION
+
         protected HttpResponseMessage RejectStep(
             int userId,
             int applicationId,
@@ -437,9 +421,7 @@ namespace DCSBackend.Controllers
 
                     db.SaveChanges();
 
-                    // Important:
-                    // Other departments remain Pending and can
-                    // still approve or reject their own records.
+                    
                     UpdateApplicationStatus(application);
 
                     db.SaveChanges();
@@ -459,9 +441,7 @@ namespace DCSBackend.Controllers
             }
         }
 
-        // -----------------------------------------
-        // DISPOSE DATABASE
-        // -----------------------------------------
+        // Dispose DB
 
         protected override void Dispose(bool disposing)
         {

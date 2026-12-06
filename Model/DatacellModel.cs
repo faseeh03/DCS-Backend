@@ -12,11 +12,11 @@ namespace DCSBackend.Model
         public bool IsPassed { get; set; }
     }
 
-    // result of the CGPA + courses check (read from the university DB)
+    
     public class EligibilityResponse
     {
         public decimal MinCgpa { get; set; }
-        public decimal? Cgpa { get; set; }          // null = no 8th semester record
+        public decimal? Cgpa { get; set; }          
         public bool CgpaOk { get; set; }
         public int CourseCount { get; set; }
         public int NotPassedCount { get; set; }
@@ -27,7 +27,7 @@ namespace DCSBackend.Model
         public List<CourseResult> Courses { get; set; } = new List<CourseResult>();
     }
 
-    // Datacell "View application" screen
+    
     public class DatacellViewResponse
     {
         public int ApplicationId { get; set; }

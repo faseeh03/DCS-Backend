@@ -24,7 +24,7 @@ namespace DCSBackend.Controllers
             return ApproveStep(userId, applicationId, RoleName);
         }
 
-        // POST api/accounts/reject/4/12     body: { "reason": "..." }
+        // POST api/accounts/reject/4/12 
         [HttpPost, Route("reject/{userId:int}/{applicationId:int}")]
         public HttpResponseMessage Reject(int userId, int applicationId, RejectRequest request)
         {

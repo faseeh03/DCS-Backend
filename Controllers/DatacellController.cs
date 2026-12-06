@@ -104,7 +104,7 @@ namespace DCSBackend.Controllers
                 if (app == null)
                     return NotFoundMessage("Application not found.");
 
-                // Check Datacell's pending approval
+                
                 var role = db.tbl_User_Roles
                     .FirstOrDefault(r =>
                         r.role_name == RoleName);
@@ -126,8 +126,7 @@ namespace DCSBackend.Controllers
                     );
                 }
 
-                // Datacell only approves its own department.
-                // Student eligibility is checked before application submission.
+                
                 return ApproveStep(
                     userId,
                     applicationId,
@@ -141,7 +140,7 @@ namespace DCSBackend.Controllers
         }
 
         // POST api/datacell/reject/{userId}/{applicationId}
-        // Body: { "reason": "..." }
+        
         [HttpPost, Route("reject/{userId:int}/{applicationId:int}")]
         public HttpResponseMessage Reject(
             int userId,
