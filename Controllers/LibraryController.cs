@@ -39,5 +39,11 @@ namespace DCSBackend.Controllers
         {
             return DepartmentApplicationsList(userId, RoleName, status);
         }
+
+        [HttpPost, Route("approveRejected/{userId:int}/{applicationId:int}")]
+        public HttpResponseMessage ApproveRejected(int userId, int applicationId)
+        {
+            return ApproveRejectedApplication(userId, applicationId, RoleName);
+        }
     }
 }

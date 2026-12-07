@@ -232,6 +232,82 @@ namespace DCSBackend.Controllers
             }
         }
 
+        // Approve rejected applications
+
+        protected HttpResponseMessage ApproveRejectedApplication(int userId, int applicationId, string roleName)
+        {
+            try
+            {
+                if (!HasRole(userId, roleName))
+                    return NotAllowed();
+
+                var role = db.tbl_User_Roles
+                    .FirstOrDefault(r => r.role_name == roleName);
+
+                if (role == null)
+                    return NotFoundMessage("Department role not found.");
+
+                
+                    var application = db.Clearance_Application
+                        .FirstOrDefault(a => a.application_id == applicationId);
+
+                    if (application == null)
+                        return NotFoundMessage("Application not found.");
+
+                    // chk already completed application
+                    if (application.application_status == "Completed")
+                        return Fail("This application is already completed.");
+
+                    // Approve rejected app by current department
+                    var approval = db.Clearance_Approvals
+                        .FirstOrDefault(p =>
+                            p.application_id == applicationId &&
+                            p.role_id == role.role_id &&
+                            p.approval_status == "Rejected");
+
+                    if (approval == null)
+                        return Fail("This department step is not currently rejected.");
+
+                    DateTime now = DateTime.Now;
+                    string previousStatus = approval.approval_status;
+
+                    approval.approval_status = "Approved";
+                    approval.rejection_reason = null;
+                    approval.action_by = userId;
+                    approval.action_date = now;
+
+                    db.Clearance_Approval_History.Add(
+                        new Clearance_Approval_History
+                        {
+                            approval_id = approval.approval_id,
+                            previous_status = previousStatus,
+                            new_status = "Approved",
+                            remarks = "Approved after rejection",
+                            action_by = userId,
+                            action_date = now
+                        });
+
+                    db.SaveChanges();
+
+                    // Recalculate overall Clearance Application status
+                    UpdateApplicationStatus(application);
+
+                    db.SaveChanges();                
+
+                return Success(new
+                {
+                    approved = true,
+                    message = "Rejected application is approved."
+                });
+            }
+            catch (Exception ex)
+            {
+                return ServerError(ex);
+            }
+        }
+
+
+
 
         // PENDING APPLICATIONS
 
