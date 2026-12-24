@@ -19,5 +19,6 @@ namespace DCSBackend.Model
         public string StudentName { get; set; }
         public DateTime SubmittedAt { get; set; }
         public List<StepStatusResponse> Steps { get; set; }
+        public string PreviousRejectionReason { get; set; }
     }
 }

@@ -126,6 +126,7 @@ namespace DCSBackend.Controllers
                 if (!HasRole(userId, roleName))
                     return NotAllowed();
 
+                var PreviousRejectionReason = "";
                 var role = db.tbl_User_Roles
                     .FirstOrDefault(r =>
                         r.role_name == roleName);
@@ -208,6 +209,11 @@ namespace DCSBackend.Controllers
                                 a.LastName),
 
                             SubmittedAt = a.application_date,
+
+                            PreviousRejectionReason = steps.Where(s =>
+                            s.application_id == a.application_id && s.role_id == role.role_id)
+                            .Select(s => s.rejection_reason)
+                            .FirstOrDefault(),
 
                             Steps = steps
                                 .Where(s =>
