@@ -624,7 +624,7 @@ namespace DCSBackend.Controllers
                             });
 
                         approval.approval_status = "Pending";
-                        //approval.rejection_reason = null;
+                        approval.rejection_reason = null;
                         approval.action_by = null;
                         approval.action_date = null;
                     }

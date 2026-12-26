@@ -135,5 +135,81 @@ namespace DCSBackend.Controllers
                 return ServerError(ex);
             }
         }
+
+
+        // GET api/hod/summary
+        [HttpGet, Route("summary")]
+        
+        public HttpResponseMessage GetSummary()
+        {
+            try
+            {
+                var totalApp = db.Clearance_Application.Count();
+
+                if (totalApp == null)
+                    return NotFoundMessage("Application not found.");
+
+                var datacellApproved = db.Clearance_Approvals.Where(d => d.role_id == 4 && d.approval_status == "Approved").Count();
+                var datacellRejected = db.Clearance_Approvals.Where(d => d.role_id == 4 && d.approval_status == "Rejected").Count();
+                var datacellPending = db.Clearance_Approvals.Where(d => d.role_id == 4 && d.approval_status == "Pending").Count();
+
+                var cafeteriaApproved = db.Clearance_Approvals.Where(d => d.role_id == 5 && d.approval_status == "Approved").Count();
+                var cafeteriaRejected = db.Clearance_Approvals.Where(d => d.role_id == 5 && d.approval_status == "Rejected").Count();
+                var cafeteriaPending = db.Clearance_Approvals.Where(d => d.role_id == 5 && d.approval_status == "Pending").Count();
+
+                var stationeryApproved = db.Clearance_Approvals.Where(d => d.role_id == 6 && d.approval_status == "Approved").Count();
+                var stationeryRejected = db.Clearance_Approvals.Where(d => d.role_id == 6 && d.approval_status == "Rejected").Count();
+                var stationeryPending = db.Clearance_Approvals.Where(d => d.role_id == 6 && d.approval_status == "Pending").Count();
+
+                var accountsApproved = db.Clearance_Approvals.Where(d => d.role_id == 7 && d.approval_status == "Approved").Count();
+                var accountsRejected = db.Clearance_Approvals.Where(d => d.role_id == 7 && d.approval_status == "Rejected").Count();
+                var accountsPending = db.Clearance_Approvals.Where(d => d.role_id == 7 && d.approval_status == "Pending").Count();
+
+                var libraryApproved = db.Clearance_Approvals.Where(d => d.role_id == 8 && d.approval_status == "Approved").Count();
+                var libraryRejected = db.Clearance_Approvals.Where(d => d.role_id == 8 && d.approval_status == "Rejected").Count();
+                var libraryPending = db.Clearance_Approvals.Where(d => d.role_id == 8 && d.approval_status == "Pending").Count();
+
+                var supervisorApproved = db.Clearance_Approvals.Where(d => d.role_id == 9 && d.approval_status == "Approved").Count();
+                var supervisorRejected = db.Clearance_Approvals.Where(d => d.role_id == 9 && d.approval_status == "Rejected").Count();
+                var supervisorPending = db.Clearance_Approvals.Where(d => d.role_id == 9 && d.approval_status == "Pending").Count();
+
+                var response = new SummaryResponce
+                {
+                    TotalApplications = totalApp,
+                    DatacellApproved = datacellApproved,
+                    DatacellRejected = datacellRejected,
+                    DatacellPending = datacellPending,
+
+                    CafeteriaApproved = cafeteriaApproved,
+                    CafeteriaPending = cafeteriaPending,
+                    CafeteriaRejected = cafeteriaRejected,
+
+                    StationeryApproved = stationeryApproved,
+                    StationeryPending = stationeryPending,
+                    StationeryRejected = stationeryRejected,
+
+                    AccountsApproved = accountsApproved,
+                    AccountsRejected = accountsRejected,
+                    AccountsPending = accountsPending,
+
+                    LibraryApproved = libraryApproved,
+                    LibraryRejected = libraryRejected,
+                    LibraryPending = libraryPending,
+
+                    SupervisorApproved = supervisorApproved,
+                    SupervisorRejected = supervisorRejected,
+                    SupervisorPending = supervisorPending,
+
+                };
+
+                return Success(response);
+            }
+            catch (Exception ex)
+            {
+                return ServerError(ex);
+            }
+        }
+        
+
     }
 }

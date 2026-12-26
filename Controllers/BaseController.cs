@@ -39,14 +39,14 @@ namespace DCSBackend.Controllers
         {
             return Request.CreateResponse(
                 HttpStatusCode.NotFound,
-                new { message = message });
+                new { message = message+"not found" });
         }
 
         protected HttpResponseMessage ServerError(Exception ex)
         {
             return Request.CreateResponse(
                 HttpStatusCode.InternalServerError,
-                new { message = ex.Message });
+                new { message = ex.Message + "server error" });
         }
 
         

@@ -21,4 +21,34 @@ namespace DCSBackend.Model
         public List<StepStatusResponse> Steps { get; set; }
         public string PreviousRejectionReason { get; set; }
     }
+
+    public class SummaryResponce
+    {
+        public int TotalApplications { get; set; }
+
+        public int DatacellApproved { get; set; }
+        public int DatacellRejected { get; set; }
+        public int DatacellPending { get; set; }
+
+        public int CafeteriaApproved { get; set; }
+        public int CafeteriaRejected { get; set; }
+        public int CafeteriaPending { get; set; }
+
+        public int StationeryApproved { get; set; }
+        public int StationeryRejected { get; set; }
+        public int StationeryPending { get; set; }
+
+        public int AccountsApproved { get; set; }
+        public int AccountsRejected { get; set; }
+        public int AccountsPending { get; set; }
+
+        public int LibraryApproved { get; set; }
+        public int LibraryRejected { get; set; }
+        public int LibraryPending { get; set; }
+
+        public int SupervisorApproved { get; set; }
+        public int SupervisorRejected { get; set; }
+        public int SupervisorPending { get; set; }
+    }
+
 }
