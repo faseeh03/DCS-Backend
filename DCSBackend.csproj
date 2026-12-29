@@ -230,6 +230,12 @@
     <Compile Include="Models\CRSMTR.cs">
       <DependentUpon>BiitDB.tt</DependentUpon>
     </Compile>
+    <Compile Include="Models\departmentAlert.cs">
+      <DependentUpon>BiitDB.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\departmentTimeSetting.cs">
+      <DependentUpon>BiitDB.tt</DependentUpon>
+    </Compile>
     <Compile Include="Models\STMTR.cs">
       <DependentUpon>BiitDB.tt</DependentUpon>
     </Compile>

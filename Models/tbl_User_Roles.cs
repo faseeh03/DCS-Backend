@@ -19,6 +19,8 @@ namespace DCSBackend.Models
         {
             this.Clearance_Approvals = new HashSet<Clearance_Approvals>();
             this.UserLogins = new HashSet<UserLogin>();
+            this.departmentTimeSettings = new HashSet<departmentTimeSetting>();
+            this.departmentAlerts = new HashSet<departmentAlert>();
         }
     
         public int role_id { get; set; }
@@ -28,5 +30,9 @@ namespace DCSBackend.Models
         public virtual ICollection<Clearance_Approvals> Clearance_Approvals { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<UserLogin> UserLogins { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<departmentTimeSetting> departmentTimeSettings { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<departmentAlert> departmentAlerts { get; set; }
     }
 }

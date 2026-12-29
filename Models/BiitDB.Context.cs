@@ -39,5 +39,7 @@ namespace DCSBackend.Models
         public virtual DbSet<CrsEnrF> CrsEnrFs { get; set; }
         public virtual DbSet<CrsEnrp> CrsEnrps { get; set; }
         public virtual DbSet<CrsFail> CrsFails { get; set; }
+        public virtual DbSet<departmentTimeSetting> departmentTimeSettings { get; set; }
+        public virtual DbSet<departmentAlert> departmentAlerts { get; set; }
     }
 }

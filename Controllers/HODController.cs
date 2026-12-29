@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.Remoting.Messaging;
 using System.Web.Http;
 
 namespace DCSBackend.Controllers
@@ -24,109 +25,189 @@ namespace DCSBackend.Controllers
         };
 
         // GET api/hod/overdue-applications/{userId}?department=all
+        //[HttpGet, Route("overdue-applications/{userId:int}")]
+        //public HttpResponseMessage OverdueApplications(
+        //    int userId,
+        //    string department = "all")
+        //{
+        //    try
+        //    {
+        //        if (!HasRole(userId, RoleName))
+        //            return NotAllowed();
+
+        //        string deptFilter = (department ?? "all")
+        //            .Trim()
+        //            .ToLower();
+
+        //        if (deptFilter != "all" &&
+        //            !DepartmentRoles.Any(d => d.ToLower() == deptFilter))
+        //        {
+        //            return Fail(
+        //                "Invalid department filter. Use all or a valid department role name."
+        //            );
+        //        }
+
+        //        DateTime cutoffDate = DateTime.Now.AddDays(-3);
+
+        //        var matchingAppsQuery = db.Clearance_Approvals
+        //            .Where(p =>
+        //                p.approval_status != null &&
+        //                p.approval_status.ToLower() == "pending" &&
+        //                p.Clearance_Application != null &&
+        //                p.Clearance_Application.application_date <= cutoffDate &&
+        //                p.tbl_User_Roles != null &&
+        //                DepartmentRoles.Contains(p.tbl_User_Roles.role_name));
+
+        //        if (deptFilter != "all")
+        //        {
+        //            matchingAppsQuery = matchingAppsQuery
+        //                .Where(p =>
+        //                    p.tbl_User_Roles.role_name.ToLower() == deptFilter);
+        //        }
+
+        //        var apps = matchingAppsQuery
+        //            .Select(p => new
+        //            {
+        //                p.application_id,
+        //                p.Clearance_Application.application_date,
+        //                p.Clearance_Application.UserLogin.Reg_no,
+        //                p.Clearance_Application.UserLogin.FirstName,
+        //                p.Clearance_Application.UserLogin.LastName
+        //            })
+        //            .OrderBy(a => a.application_date)
+        //            .ToList();
+
+        //        var applicationIds = apps
+        //            .Select(a => a.application_id)
+        //            .Distinct()
+        //            .ToList();
+
+        //        if (applicationIds.Count == 0)
+        //            return Success(new List<PendingApplicationResponse>());
+
+        //        var steps = db.Clearance_Approvals
+        //            .Where(p => applicationIds.Contains(p.application_id))
+        //            .Select(p => new
+        //            {
+        //                p.application_id,
+        //                Department = p.tbl_User_Roles.role_name,
+        //                Decision = p.approval_status,
+        //                p.rejection_reason,
+        //                p.action_date,
+        //                p.role_id
+        //            })
+        //            .OrderBy(p => p.role_id)
+        //            .ToList();
+
+        //        var result = apps
+        //            .GroupBy(a => a.application_id)
+        //            .Select(group =>
+        //            {
+        //                var a = group.First();
+
+        //                return new PendingApplicationResponse
+        //                {
+        //                    ApplicationId = a.application_id,
+        //                    RegNo = a.Reg_no,
+        //                    StudentName = JoinName(
+        //                        a.FirstName,
+        //                        null,
+        //                        a.LastName
+        //                    ),
+        //                    SubmittedAt = a.application_date,
+        //                    Steps = steps
+        //                        .Where(s => s.application_id == a.application_id)
+        //                        .Select(s => new StepStatusResponse
+        //                        {
+        //                            Department = s.Department,
+        //                            Decision = s.Decision,
+        //                            RejectionReason = s.rejection_reason,
+        //                            ActionAt = s.action_date
+        //                        })
+        //                        .ToList()
+        //                };
+        //            })
+        //            .ToList();
+
+        //        return Success(result);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return ServerError(ex);
+        //    }
+        //}
+
+
+
+        // GET api/hod/overdue-applications/{userId}?department=all
         [HttpGet, Route("overdue-applications/{userId:int}")]
-        public HttpResponseMessage OverdueApplications(
-            int userId,
-            string department = "all")
+        public HttpResponseMessage OverdueApplications(int userId, string department = "all")
         {
             try
             {
                 if (!HasRole(userId, RoleName))
                     return NotAllowed();
 
-                string deptFilter = (department ?? "all")
-                    .Trim()
-                    .ToLower();
+                string deptFilter = (department ?? "all").Trim().ToLower();
 
-                if (deptFilter != "all" &&
-                    !DepartmentRoles.Any(d => d.ToLower() == deptFilter))
-                {
-                    return Fail(
-                        "Invalid department filter. Use all or a valid department role name."
-                    );
-                }
+                if (deptFilter != "all" && !DepartmentRoles.Any(d => d.ToLower() == deptFilter))
+                    return Fail("Invalid department filter. Use all or a valid department role name.");
 
-                DateTime cutoffDate = DateTime.Now.AddDays(-3);
+                // 1. Har department ke days
+                var timeSettings = db.departmentTimeSettings
+                    .ToDictionary(t => t.RoleId, t => t.Days);
 
-                var matchingAppsQuery = db.Clearance_Approvals
-                    .Where(p =>
-                        p.approval_status != null &&
-                        p.approval_status.ToLower() == "pending" &&
-                        p.Clearance_Application != null &&
-                        p.Clearance_Application.application_date <= cutoffDate &&
-                        p.tbl_User_Roles != null &&
-                        DepartmentRoles.Contains(p.tbl_User_Roles.role_name));
-
-                if (deptFilter != "all")
-                {
-                    matchingAppsQuery = matchingAppsQuery
-                        .Where(p =>
-                            p.tbl_User_Roles.role_name.ToLower() == deptFilter);
-                }
-
-                var apps = matchingAppsQuery
+                // 2. Saari pending rows
+                var pending = db.Clearance_Approvals
+                    .Where(p => p.approval_status.ToLower() == "pending" &&
+                                DepartmentRoles.Contains(p.tbl_User_Roles.role_name) &&
+                                (deptFilter == "all" || p.tbl_User_Roles.role_name.ToLower() == deptFilter))
                     .Select(p => new
                     {
+                        RoleId = p.tbl_User_Roles.role_id,
                         p.application_id,
                         p.Clearance_Application.application_date,
                         p.Clearance_Application.UserLogin.Reg_no,
                         p.Clearance_Application.UserLogin.FirstName,
                         p.Clearance_Application.UserLogin.LastName
                     })
-                    .OrderBy(a => a.application_date)
                     .ToList();
 
-                var applicationIds = apps
-                    .Select(a => a.application_id)
-                    .Distinct()
+                // 3. Sirf overdue rows (setting na ho to 3 din)
+                DateTime now = DateTime.Now;
+
+                var overdue = pending
+                    .Where(p => p.application_date <= now.AddDays(
+                        -(timeSettings.ContainsKey(p.RoleId) ? timeSettings[p.RoleId] : 3)))
+                    .OrderBy(p => p.application_date)
                     .ToList();
 
-                if (applicationIds.Count == 0)
-                    return Success(new List<PendingApplicationResponse>());
+                // 4. Response banao (har application sirf ek baar)
+                var result = new List<PendingApplicationResponse>();
 
-                var steps = db.Clearance_Approvals
-                    .Where(p => applicationIds.Contains(p.application_id))
-                    .Select(p => new
-                    {
-                        p.application_id,
-                        Department = p.tbl_User_Roles.role_name,
-                        Decision = p.approval_status,
-                        p.rejection_reason,
-                        p.action_date,
-                        p.role_id
-                    })
-                    .OrderBy(p => p.role_id)
-                    .ToList();
-
-                var result = apps
-                    .GroupBy(a => a.application_id)
-                    .Select(group =>
-                    {
-                        var a = group.First();
-
-                        return new PendingApplicationResponse
+                foreach (var a in overdue.GroupBy(x => x.application_id).Select(g => g.First()))
+                {
+                    var steps = db.Clearance_Approvals
+                        .Where(s => s.application_id == a.application_id)
+                        .OrderBy(s => s.role_id)
+                        .Select(s => new StepStatusResponse
                         {
-                            ApplicationId = a.application_id,
-                            RegNo = a.Reg_no,
-                            StudentName = JoinName(
-                                a.FirstName,
-                                null,
-                                a.LastName
-                            ),
-                            SubmittedAt = a.application_date,
-                            Steps = steps
-                                .Where(s => s.application_id == a.application_id)
-                                .Select(s => new StepStatusResponse
-                                {
-                                    Department = s.Department,
-                                    Decision = s.Decision,
-                                    RejectionReason = s.rejection_reason,
-                                    ActionAt = s.action_date
-                                })
-                                .ToList()
-                        };
-                    })
-                    .ToList();
+                            Department = s.tbl_User_Roles.role_name,
+                            Decision = s.approval_status,
+                            RejectionReason = s.rejection_reason,
+                            ActionAt = s.action_date
+                        })
+                        .ToList();
+
+                    result.Add(new PendingApplicationResponse
+                    {
+                        ApplicationId = a.application_id,
+                        RegNo = a.Reg_no,
+                        StudentName = JoinName(a.FirstName, null, a.LastName),
+                        SubmittedAt = a.application_date,
+                        Steps = steps
+                    });
+                }
 
                 return Success(result);
             }
@@ -209,7 +290,48 @@ namespace DCSBackend.Controllers
                 return ServerError(ex);
             }
         }
-        
 
+
+        [HttpPut]
+        [Route("AddTimeSetting")]
+        public HttpResponseMessage AddTimeSetting(departmentTimeSetting model)
+        {
+            try
+            {
+                var data = db.departmentTimeSettings.FirstOrDefault(e=> e.RoleId == model.RoleId);
+                data.Days= model.Days;
+                              
+                db.SaveChanges();
+
+                return Success("Time setting added successfully.");
+            }
+            catch (Exception ex)
+            {
+                return ServerError(ex);
+            }
+        }
+
+        [HttpGet]
+        [Route("GetTimeSetting")]
+        public HttpResponseMessage GetTimeSetting()
+        {
+            try
+            {
+                var response = db.departmentTimeSettings
+                    .Select(x => new
+                    {
+                        x.RoleId,
+                        x.role_name,
+                        x.Days
+                    })
+                    .ToList();
+
+                return Success(response);
+            }
+            catch (Exception ex)
+            {
+                return ServerError(ex);
+            }
+        }
     }
 }
