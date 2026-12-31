@@ -31,8 +31,8 @@
         <AssociationConnector Association="BIITDBNewModel.FK_UserLogin_Roles" ManuallyRouted="false" />
         <EntityTypeShape EntityType="BIITDBNewModel.departmentTimeSetting" Width="1.5" PointX="3" PointY="4.125" />
         <AssociationConnector Association="BIITDBNewModel.FK__departmen__RoleI__7CC477D0" />
-        <EntityTypeShape EntityType="BIITDBNewModel.departmentAlert" Width="1.5" PointX="3" PointY="12.25" />
-        <AssociationConnector Association="BIITDBNewModel.FK__departmen__roleI__01892CED" />
+        <EntityTypeShape EntityType="BIITDBNewModel.departmentAlert" Width="1.5" PointX="3" PointY="12" />
+        <AssociationConnector Association="BIITDBNewModel.FK__departmen__roleI__092A4EB5" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

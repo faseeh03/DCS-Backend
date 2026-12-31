@@ -172,7 +172,9 @@ warning 6002: The table/view 'BIITDBNew.dbo.CrsFail' does not have a primary key
           </Key>
           <Property Name="alertId" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
           <Property Name="roleId" Type="int" Nullable="false" />
-          <Property Name="alert" Type="bit" Nullable="false" />
+          <Property Name="alert" Type="nvarchar" MaxLength="250" />
+          <Property Name="sentDate" Type="datetime" Nullable="false" />
+          <Property Name="isRead" Type="bit" Nullable="false" />
         </EntityType>
         <EntityType Name="departmentTimeSetting">
           <Key>
@@ -242,7 +244,7 @@ warning 6002: The table/view 'BIITDBNew.dbo.CrsFail' does not have a primary key
           <Property Name="FirstName" Type="nvarchar" MaxLength="100" />
           <Property Name="LastName" Type="nvarchar" MaxLength="100" />
         </EntityType>
-        <Association Name="FK__departmen__roleI__01892CED">
+        <Association Name="FK__departmen__roleI__092A4EB5">
           <End Role="tbl_User_Roles" Type="Self.tbl_User_Roles" Multiplicity="1" />
           <End Role="departmentAlerts" Type="Self.departmentAlerts" Multiplicity="*" />
           <ReferentialConstraint>
@@ -421,7 +423,7 @@ warning 6002: The table/view 'BIITDBNew.dbo.CrsFail' does not have a primary key
     [CrsFail].[grade] AS [grade]
     FROM [dbo].[CrsFail] AS [CrsFail]</DefiningQuery>
           </EntitySet>
-          <AssociationSet Name="FK__departmen__roleI__01892CED" Association="Self.FK__departmen__roleI__01892CED">
+          <AssociationSet Name="FK__departmen__roleI__092A4EB5" Association="Self.FK__departmen__roleI__092A4EB5">
             <End Role="tbl_User_Roles" EntitySet="tbl_User_Roles" />
             <End Role="departmentAlerts" EntitySet="departmentAlerts" />
           </AssociationSet>
@@ -644,7 +646,7 @@ warning 6002: The table/view 'BIITDBNew.dbo.CrsFail' does not have a primary key
           <NavigationProperty Name="Clearance_Approvals" Relationship="Self.FK_ClearanceApprovals_Roles" FromRole="tbl_User_Roles" ToRole="Clearance_Approvals" />
           <NavigationProperty Name="UserLogins" Relationship="Self.FK_UserLogin_Roles" FromRole="tbl_User_Roles" ToRole="UserLogin" />
           <NavigationProperty Name="departmentTimeSettings" Relationship="BIITDBNewModel.FK__departmen__RoleI__7CC477D0" FromRole="tbl_User_Roles" ToRole="departmentTimeSetting" />
-          <NavigationProperty Name="departmentAlerts" Relationship="BIITDBNewModel.FK__departmen__roleI__01892CED" FromRole="tbl_User_Roles" ToRole="departmentAlert" />
+          <NavigationProperty Name="departmentAlerts" Relationship="BIITDBNewModel.FK__departmen__roleI__092A4EB5" FromRole="tbl_User_Roles" ToRole="departmentAlert" />
         </EntityType>
         <EntityType Name="UserLogin">
           <Key>
@@ -891,7 +893,7 @@ warning 6002: The table/view 'BIITDBNew.dbo.CrsFail' does not have a primary key
             <End Role="departmentTimeSetting" EntitySet="departmentTimeSettings" />
           </AssociationSet>
           <EntitySet Name="departmentAlerts" EntityType="BIITDBNewModel.departmentAlert" />
-          <AssociationSet Name="FK__departmen__roleI__01892CED" Association="BIITDBNewModel.FK__departmen__roleI__01892CED">
+          <AssociationSet Name="FK__departmen__roleI__092A4EB5" Association="BIITDBNewModel.FK__departmen__roleI__092A4EB5">
             <End Role="tbl_User_Roles" EntitySet="tbl_User_Roles" />
             <End Role="departmentAlert" EntitySet="departmentAlerts" />
           </AssociationSet>
@@ -924,10 +926,12 @@ warning 6002: The table/view 'BIITDBNew.dbo.CrsFail' does not have a primary key
           </Key>
           <Property Name="alertId" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
           <Property Name="roleId" Type="Int32" Nullable="false" />
-          <Property Name="alert" Type="Boolean" Nullable="false" />
-          <NavigationProperty Name="tbl_User_Roles" Relationship="BIITDBNewModel.FK__departmen__roleI__01892CED" FromRole="departmentAlert" ToRole="tbl_User_Roles" />
+          <Property Name="alert" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <Property Name="sentDate" Type="DateTime" Nullable="false" Precision="3" />
+          <Property Name="isRead" Type="Boolean" Nullable="false" />
+          <NavigationProperty Name="tbl_User_Roles" Relationship="BIITDBNewModel.FK__departmen__roleI__092A4EB5" FromRole="departmentAlert" ToRole="tbl_User_Roles" />
         </EntityType>
-        <Association Name="FK__departmen__roleI__01892CED">
+        <Association Name="FK__departmen__roleI__092A4EB5">
           <End Type="BIITDBNewModel.tbl_User_Roles" Role="tbl_User_Roles" Multiplicity="1" />
           <End Type="BIITDBNewModel.departmentAlert" Role="departmentAlert" Multiplicity="*" />
           <ReferentialConstraint>
@@ -1174,6 +1178,8 @@ warning 6002: The table/view 'BIITDBNew.dbo.CrsFail' does not have a primary key
           <EntitySetMapping Name="departmentAlerts">
             <EntityTypeMapping TypeName="BIITDBNewModel.departmentAlert">
               <MappingFragment StoreEntitySet="departmentAlerts">
+                <ScalarProperty Name="isRead" ColumnName="isRead" />
+                <ScalarProperty Name="sentDate" ColumnName="sentDate" />
                 <ScalarProperty Name="alert" ColumnName="alert" />
                 <ScalarProperty Name="roleId" ColumnName="roleId" />
                 <ScalarProperty Name="alertId" ColumnName="alertId" />

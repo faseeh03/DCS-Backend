@@ -33,4 +33,11 @@ namespace DCSBackend.Model
         public bool CanResubmit { get; set; }
         public List<StepStatusResponse> Steps { get; set; }
     }
+
+    public class ResetPasswordRequest
+    {
+        public string RegNo { get; set; }
+        public string OldPassword { get; set; }
+        public string NewPassword { get; set; }
+    }
 }

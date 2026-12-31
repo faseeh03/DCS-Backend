@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.Remoting.Messaging;
 using System.Web.Http;
 
 namespace DCSBackend.Controllers
@@ -639,6 +640,35 @@ namespace DCSBackend.Controllers
                 {
                     message = "Rejected departments resubmitted successfully."
                 });
+            }
+            catch (Exception ex)
+            {
+                return ServerError(ex);
+            }
+        }
+
+        [HttpPut, Route("ResetPassword")]
+        public HttpResponseMessage ResetPassword(ResetPasswordRequest request)
+        {
+            try
+            {
+                if (request == null ||
+                    string.IsNullOrWhiteSpace(request.RegNo) ||
+                    string.IsNullOrWhiteSpace(request.OldPassword) ||
+                    string.IsNullOrWhiteSpace(request.NewPassword))
+                    return Fail("Fill all the fields");
+
+                var user = db.UserLogins.FirstOrDefault(e => e.Reg_no == request.RegNo);
+                if (user == null)
+                    return NotFoundMessage("User not found");
+
+                if (user.PasswordHash != request.OldPassword)
+                    return Fail("Wrong password");
+
+                user.PasswordHash = request.NewPassword;
+                db.SaveChanges();
+
+                return Success("Password changed successfully.");
             }
             catch (Exception ex)
             {

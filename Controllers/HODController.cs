@@ -333,5 +333,87 @@ namespace DCSBackend.Controllers
                 return ServerError(ex);
             }
         }
+
+
+        private static string NormalizeDepartment(string department)
+        {
+            string name = (department ?? "all").Trim().ToLower();
+            return name == "library" ? "librarian" : name;
+        }
+
+
+        // GET api/hod/GetDepartmentAlerts/{userId}
+        [HttpGet, Route("GetDepartmentAlert/{userId:int}")]
+        public HttpResponseMessage GetDepartmentAlerts(int userId)
+        {
+            try
+            {
+
+                if (!HasRole(userId, RoleName))
+                    return NotAllowed();
+
+                var result = db.departmentAlerts
+                    .OrderByDescending(a => a.sentDate)
+                    .Select(a => new DepartmentAlertResponse
+                    {
+                        RoleId = a.roleId,
+                        Department = a.tbl_User_Roles.role_name,
+                        Alert = a.alert,
+                        SentDate = a.sentDate
+                    })
+                    .ToList();
+
+                return Success(result);
+            }
+            catch (Exception ex)
+            {
+                return ServerError(ex);
+            }
+        }
+
+        // POST api/hod/SaveDepartmentAlert/{userId}
+        [HttpPost, Route("SaveDepartmentAlert/{userId:int}")]
+        
+        public HttpResponseMessage SaveDepartmentAlert(int userId, DepartmentAlertRequest request)
+        {
+            try
+            {
+                if (!HasRole(userId, RoleName))
+                    return NotAllowed();
+
+                if (request == null || string.IsNullOrWhiteSpace(request.Department))
+                    return Fail("Department name is required.");
+
+                string name = request.Department.Trim().ToLower();
+
+                var role = db.tbl_User_Roles
+                    .FirstOrDefault(r => r.role_name.ToLower() == name);
+
+                if (role == null || !DepartmentRoles.Contains(role.role_name))
+                    return Fail("Invalid department.");
+
+                var row = new departmentAlert
+                {
+                    roleId = role.role_id,
+                    alert = request.Alert,
+                    sentDate = DateTime.Now
+                };
+
+                db.departmentAlerts.Add(row);
+                db.SaveChanges();
+
+                return Success(new DepartmentAlertResponse
+                {
+                    RoleId = role.role_id,
+                    Department = role.role_name,
+                    Alert = row.alert,
+                    SentDate = row.sentDate
+                });
+            }
+            catch (Exception ex)
+            {
+                return ServerError(ex);
+            }
+        }
     }
 }

@@ -51,4 +51,19 @@ namespace DCSBackend.Model
         public int SupervisorPending { get; set; }
     }
 
+    public class DepartmentAlertRequest
+    {
+        public String Department { get; set; }
+        public String Alert { get; set; }
+    }
+
+    public class DepartmentAlertResponse
+    {
+        public int RoleId { get; set; }
+        public string Department { get; set; }
+        public String Alert { get; set; }
+
+        public DateTime SentDate { get; set; }
+    }
+
 }
